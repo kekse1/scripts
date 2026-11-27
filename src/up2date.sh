@@ -1,6 +1,6 @@
 # Copyright (c) 2018 Sebastian Kucharczyk <kuchen@kekse.biz>
 # https://kekse.biz/ https://github.com/kekse1/scripts/
-# v0.3.1
+# v0.3.2
 # 
 # Copy this file to '/etc/profile.d/up2date.sh'!
 #
@@ -15,6 +15,18 @@ if [ `id -u` -ne 0 ]; then
 		return 1
 	fi
 fi
+
+eol()
+{
+	local _lines=$1; [[ -z $_lines ]] && _lines=1
+	local _string=''
+
+	for(( i=0; i<_lines; ++i )); do
+		_string+='\n'
+	done
+
+	echo -en "$_string"
+}
 
 os=""
 
@@ -51,6 +63,8 @@ OS
 
 up2date()
 {
+	eol 2
+
 	case "$os" in
 		gentoo)
 			gentoo;;
@@ -65,14 +79,15 @@ up2date()
 	esac
 
 	firmwareUpdate
-
-	echo
+	
+	eol 4
 	echo -e "\n\nNow just call \`cfg\` to find updated configuration files.."
 }
 
 up2time()
 {
 	[ -n "$NO_NTP" ] && return
+	eol 4
 
 	local SERVER="de.pool.ntp.org"
 
@@ -93,6 +108,7 @@ up2time()
 up2file()
 {
 	[ -n "$NO_UPDATEDB" ] && return
+	eol 4
 
 	local _updatedb="`which updatedb 2>/dev/null`"
 
@@ -106,6 +122,7 @@ up2file()
 up2npm()
 {
 	[ -n "$NO_NPM" ] && return
+	eol 4
 
 	local _npm="`which npm 2>/dev/null`"
 
@@ -130,10 +147,12 @@ termux()
 			return 255
 		fi
 	else
+		eol 2
 		$_pkg upgrade
 	fi
 
 	if [ -z "$NO_SYNC" ]; then
+		eol 2
 		if [ -n "$_apt" ]; then
 			$_apt update || return 1
 		fi
@@ -144,12 +163,15 @@ termux()
 	fi
 
 	if [ -n "$_pkg" ]; then
+		eol 3
 		$_pkg upgrade
 	fi
 
 	if [ -n "$_apt" ]; then
+		eol 3
 		$_apt full-upgrade || return 3
 
+		eol 2
 		$_apt autoremove --purge || return 4
 		$_apt autoclean || return 5
 
@@ -173,6 +195,7 @@ debian()
 	fi
 
 	if [ -z "$NO_SYNC" ]; then
+		eol 3
 		$_apt update || return 1
 
 		if [ -n "$_apt_file" ]; then
@@ -180,9 +203,12 @@ debian()
 		fi
 	fi
 
+	eol 2
 	$_apt full-upgrade || return 3
 
+	eol 2
 	$_apt autoremove --purge || return 4
+	eol
 	$_apt autoclean || return 5
 
 	debianSweep || return 6
@@ -202,18 +228,25 @@ gentoo()
 		return 255
 	fi
 
+	eol 4
 	[ -z "$NO_SYNC" ] && ( $_emerge --sync || return 1 )
 
+	eol 2
 	$_emerge --ask --verbose --update --deep --newuse --with-bdeps=y --backtrack=32 @system @world || return 2
 
+	eol 2
 	$_emerge --ask --verbose @preserved-rebuild || return 3
 
+	eol 2
         $_emerge --ask --verbose @module-rebuild || return 4
 
+	eol 2
 	[ -n "`which revdep-rebuild 2>/dev/null`" ] && ( revdep-rebuild || return 5 )
 
+	eol 2
 	[ -n "$WITH_MODULES" ] && ( $_emerge --ask --verbose @module-rebuild || return 6 )
 
+	eol 2
 	$_emerge --ask --depclean || return 7
 
 	[ -z "$NO_CLEAN_DISTFILES" ] && rm -rf /usr/portage/distfiles/* 2>/dev/null
@@ -239,6 +272,7 @@ cfg()
 		find /data/data/com.termux/files/usr/etc/ -iname '*.dpkg'
 	}
 
+	eol 4
 	case "$os" in
 		gentoo)
 			gentooCfg;;
@@ -257,6 +291,7 @@ debianSweep()
 {
 	local _apt="`which apt 2>/dev/null`"
 	[[ -z "$_apt" ]] && return 255
+	eol 4
 
 	$_apt purge ~c
 	[[ $? -eq 0 ]] && return 0
@@ -274,6 +309,7 @@ firmwareUpdate()
 {
 	local _fwupdmgr="`which fwupdmgr 2>/dev/null`"
 	[[ -z "$_fwupdmgr" ]] && return 0
+	eol 4
 	$_fwupdmgr refresh || return $?
 	$_fwupdmgr get-updates
 	$_fwupdmgr update || return $?
