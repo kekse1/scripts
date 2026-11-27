@@ -22,10 +22,10 @@ eol()
 	local _string=''
 
 	for(( i=0; i<_lines; ++i )); do
-		_string+='\n'
+		_string+=$'\n'
 	done
 
-	echo -en "$_string"
+	echo -n "$_string"
 }
 
 os=""
