@@ -16,7 +16,6 @@ if [ `id -u` -ne 0 ]; then
 	fi
 fi
 
-# todo: integrate it in the rest of this script!
 eol()
 {
 	local _lines=$1; [[ -z $_lines ]] && _lines=1
@@ -79,13 +78,14 @@ up2date()
 
 	firmwareUpdate
 
-	echo
+	eol 6
 	echo -e "\n\nNow just call \`cfg\` to find updated configuration files.."
 }
 
 up2time()
 {
 	[ -n "$NO_NTP" ] && return
+	eol 4
 
 	local SERVER="de.pool.ntp.org"
 
@@ -106,6 +106,7 @@ up2time()
 up2file()
 {
 	[ -n "$NO_UPDATEDB" ] && return
+	eol 4
 
 	local _updatedb="`which updatedb 2>/dev/null`"
 
@@ -126,6 +127,7 @@ up2npm()
 		return 255
 	fi
 
+	eol 4
 	$_npm install -g npm@latest || return 1
 }
 
@@ -143,27 +145,34 @@ termux()
 			return 255
 		fi
 	else
+		eol 4
 		$_pkg upgrade
 	fi
 
 	if [ -z "$NO_SYNC" ]; then
 		if [ -n "$_apt" ]; then
+			eol 4
 			$_apt update || return 1
 		fi
 
 		if [ -n "$_apt_file" ]; then
+			eol 4
 			$_apt_file update || return 2
 		fi
 	fi
 
 	if [ -n "$_pkg" ]; then
+		eol 4
 		$_pkg upgrade
 	fi
 
 	if [ -n "$_apt" ]; then
+		eol 4
 		$_apt full-upgrade || return 3
 
+		eol 3
 		$_apt autoremove --purge || return 4
+		eol 2
 		$_apt autoclean || return 5
 
 		debianSweep || return 6
@@ -186,16 +195,21 @@ debian()
 	fi
 
 	if [ -z "$NO_SYNC" ]; then
+		eol 4
 		$_apt update || return 1
 
 		if [ -n "$_apt_file" ]; then
+			eol 2
 			$_apt_file update || return 2
 		fi
 	fi
 
+	eol 4
 	$_apt full-upgrade || return 3
 
+	eol 3
 	$_apt autoremove --purge || return 4
+	eol 2
 	$_apt autoclean || return 5
 
 	debianSweep || return 6
@@ -215,18 +229,25 @@ gentoo()
 		return 255
 	fi
 
+	eol 4
 	[ -z "$NO_SYNC" ] && ( $_emerge --sync || return 1 )
 
+	eol 3
 	$_emerge --ask --verbose --update --deep --newuse --with-bdeps=y --backtrack=32 @system @world || return 2
 
+	eol 2
 	$_emerge --ask --verbose @preserved-rebuild || return 3
 
+	eol 2
         $_emerge --ask --verbose @module-rebuild || return 4
 
+	eol 2
 	[ -n "`which revdep-rebuild 2>/dev/null`" ] && ( revdep-rebuild || return 5 )
 
+	eol 2
 	[ -n "$WITH_MODULES" ] && ( $_emerge --ask --verbose @module-rebuild || return 6 )
 
+	eol 3
 	$_emerge --ask --depclean || return 7
 
 	[ -z "$NO_CLEAN_DISTFILES" ] && rm -rf /usr/portage/distfiles/* 2>/dev/null
@@ -254,10 +275,13 @@ cfg()
 
 	case "$os" in
 		gentoo)
+			eol 4
 			gentooCfg;;
 		debian)
+			eol 4
 			debianCfg;;
 		termux)
+			eol 4
 			termuxCfg;;
 		*)
 			echo "Unknown Linux distribution!" >&2
@@ -270,6 +294,7 @@ debianSweep()
 {
 	local _apt="`which apt 2>/dev/null`"
 	[[ -z "$_apt" ]] && return 255
+	eol 4
 
 	$_apt purge ~c
 	[[ $? -eq 0 ]] && return 0
@@ -287,6 +312,7 @@ firmwareUpdate()
 {
 	local _fwupdmgr="`which fwupdmgr 2>/dev/null`"
 	[[ -z "$_fwupdmgr" ]] && return 0
+	eol 4
 	$_fwupdmgr refresh || return $?
 	$_fwupdmgr get-updates
 	$_fwupdmgr update || return $?
